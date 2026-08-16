@@ -1,0 +1,70 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Tomorrow Flow",
+  "version": "0.1.0",
+  "identifier": "com.tomorrowapps.flow",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Tomorrow Flow",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 640,
+        "resizable": true,
+        "decorations": false,
+        "shadow": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "rpm", "appimage"],
+    "category": "DeveloperTool",
+    "shortDescription": "A calm, powerful Git workflow for developers.",
+    "publisher": "Tomorrow Apps",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    },
+    "linux": {
+      "rpm": {
+        "release": "1"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhDNENGNTEzM0U2NzJBRDUKUldUVkttYytFL1ZNaklFYTlwM2g0eFFFU3ROb3d0UjJ6TysxZFJsb2czUFppV1dGaDUxc1NpVjgK",
+      "endpoints": [
+        "https://github.com/Pond32145/tomorrow-flow/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}
