@@ -15,7 +15,7 @@ function ResizeHandle({ className }: { className?: string }) {
   return (
     <Separator
       className={cn(
-        "bg-border transition-colors hover:bg-accent data-[separator-active]:bg-accent",
+        "bg-gutter transition-colors hover:bg-accent/50 data-[separator-active]:bg-accent/60 data-[orientation=horizontal]:h-full data-[orientation=horizontal]:w-1.5 data-[orientation=vertical]:h-1.5 data-[orientation=vertical]:w-full",
         className,
       )}
     />
@@ -41,11 +41,11 @@ function MainWorkspace() {
 
   return (
     <Group orientation="horizontal" className="h-full min-h-0" id="changes">
-      <Panel id="working-tree" defaultSize="32" minSize="22" maxSize="55" className="overflow-hidden">
+      <Panel id="working-tree" defaultSize="32" minSize="22" maxSize="55" className="overflow-hidden bg-sidebar">
         <WorkingTree />
       </Panel>
       <ResizeHandle />
-      <Panel id="diff" minSize="30" className="overflow-hidden">
+      <Panel id="diff" minSize="30" className="overflow-hidden bg-background">
         <DiffViewer />
       </Panel>
     </Group>

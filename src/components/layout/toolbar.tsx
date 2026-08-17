@@ -23,8 +23,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { FlowBadge } from "@/components/git/flow-badge";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { flowKindForBranch, flowKindLabel, gitFlowOf } from "@/lib/git-flow";
+import { flowKindForBranch, flowKindLabel, gitFlowOf, openGitFlowDialog } from "@/lib/git-flow";
 import { modifierLabel } from "@/lib/platform";
 import { applyTheme, useSettingsStore } from "@/stores/settings-store";
 import { useAppStore } from "@/stores/app-store";
@@ -47,18 +48,13 @@ export function Toolbar() {
   const busy = Boolean(pending);
   const flow = gitFlowOf(status);
   const currentKind = status?.branch ? flowKindForBranch(status.branch, flow) : null;
-
-  function openGitFlow(action: "init" | "start" | "finish", kind?: string) {
-    if (action !== "init" && !flow.initialized) {
-      openDialog("gitFlowInit");
-      return;
-    }
-    if (action === "init") openDialog("gitFlowInit");
-    if (action === "start") openDialog("gitFlowStart", { kind: kind ?? "feature" });
-    if (action === "finish") {
-      openDialog("gitFlowFinish", { kind: kind ?? currentKind ?? "feature", name: status?.branch ?? "" });
-    }
-  }
+  const flowBadge = currentKind
+    ? { role: currentKind, label: flowKindLabel(currentKind) }
+    : flow.initialized && status?.branch === flow.production
+      ? { role: "production" as const, label: "Production" }
+      : flow.initialized && status?.branch === flow.develop
+        ? { role: "develop" as const, label: "Develop" }
+        : null;
 
   async function cycleTheme() {
     const order = ["dark", "light", "system"] as const;
@@ -127,8 +123,13 @@ export function Toolbar() {
           <span className="truncate text-[13px]">
             {status?.isDetached ? "HEAD" : status?.branch ?? "No branch"}
           </span>
-          {status && status.ahead > 0 ? <span className="text-[11px] text-muted">↑{status.ahead}</span> : null}
-          {status && status.behind > 0 ? <span className="text-[11px] text-muted">↓{status.behind}</span> : null}
+          {flowBadge ? (
+            <FlowBadge role={flowBadge.role} dot>
+              {flowBadge.label}
+            </FlowBadge>
+          ) : null}
+          {status && status.ahead > 0 ? <span className="text-[11px] text-accent">↑{status.ahead}</span> : null}
+          {status && status.behind > 0 ? <span className="text-[11px] text-warning">↓{status.behind}</span> : null}
         </button>
       </div>
 
@@ -165,23 +166,23 @@ export function Toolbar() {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlow("init")}>
+          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlowDialog("init")}>
             {flow.initialized ? "Git Flow Settings" : "Initialize Git Flow"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlow("start", "feature")}>
+          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlowDialog("start", "feature")}>
             Start Feature
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlow("start", "release")}>
+          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlowDialog("start", "release")}>
             Start Release
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlow("start", "hotfix")}>
+          <DropdownMenuItem disabled={!repository} onSelect={() => openGitFlowDialog("start", "hotfix")}>
             Start Hotfix
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             disabled={!repository || !currentKind}
-            onSelect={() => openGitFlow("finish", currentKind ?? "feature")}
+            onSelect={() => openGitFlowDialog("finish", currentKind ?? "feature")}
           >
             Finish {currentKind ? flowKindLabel(currentKind) : "Current"}
           </DropdownMenuItem>

@@ -1,4 +1,6 @@
 import type { GitFlowConfig, RepoStatus } from "@/types/git";
+import { useAppStore } from "@/stores/app-store";
+import { useDialogStore } from "@/stores/dialog-store";
 
 export type GitFlowKind = "feature" | "release" | "hotfix";
 
@@ -69,4 +71,46 @@ export function stripFlowPrefix(name: string, flow: GitFlowConfig) {
   const prefix = prefixes.find((value) => value && name.startsWith(value));
   if (!prefix) return name;
   return name.slice(prefix.length) || name;
+}
+
+export type FlowRole = "production" | "develop" | GitFlowKind;
+
+export function flowRoleForBranch(name: string, flow: GitFlowConfig): FlowRole | null {
+  if (name === flow.production) return "production";
+  if (name === flow.develop) return "develop";
+  return flowKindForBranch(name, flow);
+}
+
+export function flowRoleLabel(role: FlowRole | null) {
+  if (role === "production") return "Production";
+  if (role === "develop") return "Develop";
+  if (role) return flowKindLabel(role);
+  return null;
+}
+
+export function openGitFlowDialog(
+  action: "init" | "start" | "finish",
+  kind?: string,
+  name?: string,
+) {
+  const status = useAppStore.getState().status;
+  const flow = gitFlowOf(status);
+  const currentKind = status?.branch ? flowKindForBranch(status.branch, flow) : null;
+  const openDialog = useDialogStore.getState().openDialog;
+  if (action !== "init" && !flow.initialized) {
+    openDialog("gitFlowInit");
+    return;
+  }
+  if (action === "init") {
+    openDialog("gitFlowInit");
+    return;
+  }
+  if (action === "start") {
+    openDialog("gitFlowStart", { kind: kind ?? "feature" });
+    return;
+  }
+  openDialog("gitFlowFinish", {
+    kind: kind ?? currentKind ?? "feature",
+    name: name ?? status?.branch ?? "",
+  });
 }

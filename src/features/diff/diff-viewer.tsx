@@ -287,8 +287,8 @@ export function DiffViewer() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-8 shrink-0 items-center justify-end gap-1 border-b border-border px-2">
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <div className="flex h-8 shrink-0 items-center justify-end gap-1 border-b border-border bg-panel px-2">
         <Button
           variant="ghost"
           size="sm"

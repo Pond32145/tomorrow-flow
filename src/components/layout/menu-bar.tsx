@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useWorkspace } from "@/hooks/use-workspace";
-import { flowKindForBranch, flowKindLabel, gitFlowOf } from "@/lib/git-flow";
+import { flowKindForBranch, flowKindLabel, gitFlowOf, openGitFlowDialog } from "@/lib/git-flow";
 import { modifierLabel } from "@/lib/platform";
 import { gitApi } from "@/lib/git";
 import { applyTheme, useSettingsStore } from "@/stores/settings-store";
@@ -43,18 +43,6 @@ export function MenuBar() {
   const status = useAppStore((s) => s.status);
   const flow = gitFlowOf(status);
   const currentKind = status?.branch ? flowKindForBranch(status.branch, flow) : null;
-
-  function openGitFlow(action: "init" | "start" | "finish", kind?: string) {
-    if (action !== "init" && !flow.initialized) {
-      openDialog("gitFlowInit");
-      return;
-    }
-    if (action === "init") openDialog("gitFlowInit");
-    if (action === "start") openDialog("gitFlowStart", { kind: kind ?? "feature" });
-    if (action === "finish") {
-      openDialog("gitFlowFinish", { kind: kind ?? currentKind ?? "feature", name: status?.branch ?? "" });
-    }
-  }
 
   async function persistTheme(theme: string) {
     const saved = await gitApi.saveSettings({ ...settings, theme });
@@ -119,19 +107,19 @@ export function MenuBar() {
           Open in Terminal
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlow("init")}>
+        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlowDialog("init")}>
           {flow.initialized ? "Git Flow Settings" : "Initialize Git Flow"}
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlow("start", "feature")}>
+        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlowDialog("start", "feature")}>
           Start Feature
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlow("start", "release")}>
+        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlowDialog("start", "release")}>
           Start Release
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlow("start", "hotfix")}>
+        <DropdownMenuItem disabled={!hasRepo} onSelect={() => openGitFlowDialog("start", "hotfix")}>
           Start Hotfix
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={!hasRepo || !currentKind} onSelect={() => openGitFlow("finish")}>
+        <DropdownMenuItem disabled={!hasRepo || !currentKind} onSelect={() => openGitFlowDialog("finish")}>
           Finish {currentKind ? flowKindLabel(currentKind) : "Current Branch"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -149,7 +137,9 @@ export function MenuBar() {
       </Menu>
       <Menu label="Help">
         <DropdownMenuItem onSelect={() => openDialog("settings")}>Settings</DropdownMenuItem>
-        <DropdownMenuItem disabled>Shortcuts {mod}+K</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openDialog("palette")}>
+          Command Palette {mod}+K
+        </DropdownMenuItem>
       </Menu>
       <div
         className="h-full min-w-8 flex-1"

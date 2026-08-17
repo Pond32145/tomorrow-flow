@@ -1,5 +1,5 @@
 import { Check, FileWarning, List, ListTree, Search, WholeWord } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,11 +14,13 @@ import { Kbd } from "@/components/ui/kbd";
 import { ResizableGroup, ResizablePanel, ResizeHandle } from "@/components/ui/resizable";
 import { Textarea } from "@/components/ui/textarea";
 import { ChangeTreeSection } from "@/features/working-tree/change-tree-view";
+import { isChromeTarget, isTypingTarget, listNavDelta } from "@/hooks/use-command-list";
 import { useWorkspace } from "@/hooks/use-workspace";
 import type { ChangeEntry } from "@/lib/change-tree";
 import { modifierLabel } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
+import { useDialogStore } from "@/stores/dialog-store";
 
 export function WorkingTree() {
   const status = useAppStore((s) => s.status);
@@ -26,7 +28,7 @@ export function WorkingTree() {
   const statusError = useAppStore((s) => s.statusError);
   const pending = useAppStore((s) => s.pendingOperation);
   const platform = useAppStore((s) => s.platform);
-  const { stageAll, unstageAll, commit, abortOperation, continueOperation, amendCommit, undoCommit } = useWorkspace();
+  const { stageAll, unstageAll, commit, abortOperation, continueOperation, amendCommit, undoCommit, refreshStatus, selectFile } = useWorkspace();
   const changesViewMode = useAppStore((s) => s.changesViewMode);
   const setChangesViewMode = useAppStore((s) => s.setChangesViewMode);
   const [message, setMessage] = useState("");
@@ -58,6 +60,35 @@ export function WorkingTree() {
     () => staged.map((file) => ({ ...file, source: "staged" as const })),
     [staged],
   );
+  const selectedFile = useAppStore((s) => s.selectedFile);
+  const changeFiles = useMemo(
+    () => [...conflictEntries, ...unstagedEntries, ...stagedEntries],
+    [conflictEntries, stagedEntries, unstagedEntries],
+  );
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (useDialogStore.getState().isOverlayOpen() || isTypingTarget(event.target) || isChromeTarget(event.target)) return;
+      const delta = listNavDelta(event.key);
+      if (delta === null || changeFiles.length === 0) return;
+      event.preventDefault();
+      const current = Math.max(
+        0,
+        changeFiles.findIndex((file) => file.path === selectedFile?.path && file.source === selectedFile.source),
+      );
+      const next =
+        delta === "home"
+          ? 0
+          : delta === "end"
+            ? changeFiles.length - 1
+            : Math.min(Math.max(current + delta, 0), changeFiles.length - 1);
+      const file = changeFiles[next];
+      if (!file) return;
+      selectFile({ path: file.path, originalPath: file.originalPath, source: file.source });
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [changeFiles, selectFile, selectedFile]);
 
   if (statusLoading && !status) {
     return <div className="p-4 text-[12.5px] text-muted">Reading working tree…</div>;
@@ -69,6 +100,11 @@ export function WorkingTree() {
         icon={<FileWarning className="size-5" />}
         title="Could not read repository status"
         description={statusError}
+        action={
+          <Button variant="outline" size="sm" onClick={() => void refreshStatus()}>
+            Retry
+          </Button>
+        }
       />
     );
   }
@@ -87,8 +123,16 @@ export function WorkingTree() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-8 items-center gap-1 border-b border-border px-2">
+    <div className="flex h-full flex-col bg-sidebar">
+      {statusError && status ? (
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-hover px-3 py-1.5 text-[12px]">
+          <span className="min-w-0 truncate text-muted">{statusError}</span>
+          <Button variant="ghost" size="sm" onClick={() => void refreshStatus()}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
+      <div className="flex h-8 items-center gap-1 border-b border-border bg-sidebar px-2">
         <div className="text-[12px] font-medium">Changes</div>
         <div className="ml-auto flex items-center gap-1">
           {showFilter ? (
@@ -218,7 +262,7 @@ export function WorkingTree() {
                   }
                 />
               </ResizablePanel>
-              <ResizeHandle className="h-[5px] w-full" />
+              <ResizeHandle />
               <ResizablePanel id="staged" defaultSize="50" minSize="22" className="overflow-hidden">
                 <ChangeTreeSection
                   title="Staged"
@@ -244,7 +288,7 @@ export function WorkingTree() {
         )}
       </div>
 
-      <div className="border-t border-border p-3">
+      <div className="border-t border-border bg-panel p-3">
         <Textarea
           value={message}
           onChange={(event) => setMessage(event.target.value)}

@@ -78,14 +78,23 @@ pub fn map_git_error(operation: &str, stderr: &str, stdout: &str) -> GitError {
     {
         return GitError::new(
             "Git identity is not configured",
-            "Set your Git user name and email before committing.\n\ngit config --global user.name \"Your Name\"\ngit config --global user.email \"you@example.com\"",
+            "Set your Git user name and email in Settings before committing.",
             raw,
         );
     }
 
     if lower.contains("conflict") {
+        let title = if operation == "rebase" {
+            "Rebase conflict"
+        } else if operation == "cherry-pick" {
+            "Cherry-pick conflict"
+        } else if operation == "revert" {
+            "Revert conflict"
+        } else {
+            "Merge conflict"
+        };
         return GitError::new(
-            "Merge conflict",
+            title,
             "Git could not complete the operation because of conflicting changes. Resolve the conflicts in the working tree, then continue.",
             raw,
         );

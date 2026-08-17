@@ -77,6 +77,7 @@ function FileRow({
       <ContextMenuTrigger asChild>
         <button
           type="button"
+          data-list-item
           onClick={onSelect}
           title={file.originalPath ? `${file.originalPath} → ${file.path}` : file.path}
           style={tree ? { paddingLeft: 8 + depth * 14 } : undefined}
@@ -393,28 +394,44 @@ export function ChangeTreeSection({
     <div className={cn(fill ? "flex h-full min-h-0 flex-col" : "border-b border-border")}>
       <div
         className={cn(
-          "flex h-8 shrink-0 items-center gap-1 px-2",
-          fill && "border-b border-border bg-hover/50",
+          "flex h-8 shrink-0 items-center gap-1 border-b border-border px-2",
+          title === "Conflicts"
+            ? "bg-danger/10"
+            : source === "staged"
+              ? "bg-success/10"
+              : "bg-warning/10",
         )}
       >
         {fill ? (
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span
+              className={cn(
+                "size-1.5 shrink-0 rounded-full",
+                title === "Conflicts" ? "bg-danger" : source === "staged" ? "bg-success" : "bg-warning",
+              )}
+            />
             <span className="truncate text-[13px] font-semibold">{title}</span>
-            <span className="text-[11px] text-muted">{files.length}</span>
+            <span className="rounded-sm bg-background/40 px-1 text-[11px] text-muted">{files.length}</span>
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
-            className="flex min-w-0 flex-1 items-center gap-1 text-left"
+            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
           >
             {open ? (
               <ChevronDown className="size-3.5 shrink-0 text-muted" />
             ) : (
               <ChevronRight className="size-3.5 shrink-0 text-muted" />
             )}
+            <span
+              className={cn(
+                "size-1.5 shrink-0 rounded-full",
+                title === "Conflicts" ? "bg-danger" : source === "staged" ? "bg-success" : "bg-warning",
+              )}
+            />
             <span className="truncate text-[13px] font-semibold">{title}</span>
-            <span className="text-[11px] text-muted">{files.length}</span>
+            <span className="rounded-sm bg-background/40 px-1 text-[11px] text-muted">{files.length}</span>
           </button>
         )}
         {action}

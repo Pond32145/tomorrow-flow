@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { GitCommitHorizontal } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AuthorAvatar, RefBadge } from "@/components/git/ref-badge";
 import { EmptyState } from "@/components/layout/empty-state";
 import {
@@ -11,6 +11,7 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { GraphLane, GRAPH_LANE_GAP, GRAPH_ROW_HEIGHT } from "@/features/graph/graph-lane";
+import { isChromeTarget, isTypingTarget, listNavDelta } from "@/hooks/use-command-list";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { formatRelativeTime } from "@/lib/format";
 import { layoutGraph } from "@/lib/graph";
@@ -88,7 +89,7 @@ export function CommitList() {
   const loading = useAppStore((s) => s.graphLoading || s.commitsLoading);
   const error = useAppStore((s) => s.commitsError);
   const selected = useAppStore((s) => s.selectedCommitSha);
-  const { selectCommit } = useWorkspace();
+  const { selectCommit, loadCommits } = useWorkspace();
   const parentRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(
@@ -111,12 +112,44 @@ export function CommitList() {
     overscan: 18,
   });
 
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (useDialogStore.getState().isOverlayOpen() || isTypingTarget(event.target) || isChromeTarget(event.target)) return;
+      const delta = listNavDelta(event.key);
+      if (delta === null || rows.length === 0) return;
+      event.preventDefault();
+      const current = Math.max(0, rows.findIndex((row) => row.sha === selected));
+      const next =
+        delta === "home" ? 0 : delta === "end" ? rows.length - 1 : Math.min(Math.max(current + delta, 0), rows.length - 1);
+      const commit = rows[next];
+      if (!commit) return;
+      selectCommit(commit.sha);
+      virtualizer.scrollToIndex(next, { align: "auto" });
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [rows, selectCommit, selected, virtualizer]);
+
   if (loading && rows.length === 0) {
     return <div className="p-4 text-[12.5px] text-muted">Loading graph…</div>;
   }
 
   if (error && rows.length === 0) {
-    return <EmptyState title="Could not load history" description={error} />;
+    return (
+      <EmptyState
+        title="Could not load history"
+        description={error}
+        action={
+          <button
+            type="button"
+            className="rounded-md border border-border px-2.5 py-1 text-[12.5px] hover:bg-hover"
+            onClick={() => void loadCommits()}
+          >
+            Retry
+          </button>
+        }
+      />
+    );
   }
 
   if (!loading && rows.length === 0) {

@@ -18,9 +18,11 @@ import { CloneDialog } from "@/components/repository/clone-dialog";
 import { AuthDialog } from "@/components/repository/auth-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { operationHintFromTitle, recoveryActionsForTitle, type RecoveryAction } from "@/lib/recovery";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { useAppStore } from "@/stores/app-store";
 import { useDialogStore } from "@/stores/dialog-store";
+import { useState } from "react";
 
 export function ConfirmDialog() {
   const open = useDialogStore((s) => s.confirmOpen);
@@ -54,59 +56,107 @@ export function GitErrorDialog() {
   const message = useDialogStore((s) => s.errorMessage);
   const raw = useDialogStore((s) => s.errorRaw);
   const closeError = useDialogStore((s) => s.closeError);
+  const openDialog = useDialogStore((s) => s.openDialog);
   const setGitOutputOpen = useAppStore((s) => s.setGitOutputOpen);
+  const setView = useAppStore((s) => s.setView);
   const hasRepo = useAppStore((s) => Boolean(s.repository));
-  const { pullRemote, abortOperation, continueOperation } = useWorkspace();
-  const canPull = hasRepo && title === "Push failed";
-  const canAbort = hasRepo && title === "Merge conflict";
+  const { pullRemote, fetchRemote, abortOperation, continueOperation, retryRemoteAuth } = useWorkspace();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const actions = hasRepo ? recoveryActionsForTitle(title) : recoveryActionsForTitle(title).filter(
+    (action) => action === "openSettingsGit" || action === "openSettingsAccounts",
+  );
+
+  function run(action: RecoveryAction) {
+    closeError();
+    if (action === "openSettingsGit") {
+      openDialog("settings", { section: "Git" });
+      return;
+    }
+    if (action === "openSettingsAccounts") {
+      openDialog("settings", { section: "Accounts" });
+      return;
+    }
+    if (action === "showConflicts") {
+      setView("changes");
+      return;
+    }
+    if (action === "fetch") {
+      void fetchRemote();
+      return;
+    }
+    if (action === "pull") {
+      void pullRemote();
+      return;
+    }
+    if (action === "continue") {
+      void continueOperation();
+      return;
+    }
+    if (action === "abort") {
+      void abortOperation(operationHintFromTitle(title));
+      return;
+    }
+    if (action === "retryAuth") {
+      void retryRemoteAuth();
+    }
+  }
+
+  const actionLabel: Record<RecoveryAction, string> = {
+    openSettingsGit: "Open Settings",
+    openSettingsAccounts: "Open Accounts",
+    showConflicts: "Show Conflicts",
+    fetch: "Fetch",
+    pull: "Pull Changes",
+    abort: "Abort",
+    continue: "Continue",
+    retryAuth: "Retry Auth",
+  };
 
   return (
-    <AlertDialog open={open} onOpenChange={(next) => !next && closeError()}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setDetailsOpen(false);
+          closeError();
+        }
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         {raw ? (
-          <pre className="mt-3 max-h-28 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-[11px] leading-4 text-muted">
-            {raw}
-          </pre>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={closeError}>Close</AlertDialogCancel>
-          {canAbort ? (
-            <>
-              <AlertDialogAction
-                onClick={() => {
-                  closeError();
-                  void continueOperation();
-                }}
-              >
-                Continue
-              </AlertDialogAction>
-              <AlertDialogAction
-                className={cn(buttonVariants({ variant: "danger" }))}
-                onClick={() => {
-                  closeError();
-                  void abortOperation();
-                }}
-              >
-                Abort
-              </AlertDialogAction>
-            </>
-          ) : null}
-          {canPull ? (
-            <AlertDialogAction
-              onClick={() => {
-                closeError();
-                void pullRemote();
-              }}
+          <div className="mt-3">
+            <button
+              type="button"
+              className="text-[12px] text-muted hover:text-foreground"
+              onClick={() => setDetailsOpen((value) => !value)}
             >
-              Pull Changes
+              {detailsOpen ? "Hide details" : "Show details"}
+            </button>
+            {detailsOpen ? (
+              <pre className="mt-2 max-h-28 overflow-auto rounded-md border border-border bg-background p-2 font-mono text-[11px] leading-4 text-muted">
+                {raw}
+              </pre>
+            ) : null}
+          </div>
+        ) : null}
+        <AlertDialogFooter className="flex-wrap">
+          <AlertDialogCancel onClick={closeError}>Close</AlertDialogCancel>
+          {actions.map((action) => (
+            <AlertDialogAction
+              key={action}
+              className={cn(action === "abort" && buttonVariants({ variant: "danger" }))}
+              onClick={() => run(action)}
+            >
+              {actionLabel[action]}
             </AlertDialogAction>
-          ) : null}
+          ))}
           {hasRepo ? (
             <AlertDialogAction
+              className={buttonVariants({ variant: "ghost" })}
               onClick={() => {
                 setGitOutputOpen(true);
                 closeError();

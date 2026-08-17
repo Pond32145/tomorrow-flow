@@ -7,4 +7,6 @@ export const SHORTCUTS = [
   { id: "pull", label: "Pull", keys: "Mod+Shift+L" },
   { id: "sidebar", label: "Toggle Sidebar", keys: "Mod+B" },
   { id: "settings", label: "Settings", keys: "Mod+," },
+  { id: "next-tab", label: "Next repository tab", keys: "Ctrl+Tab" },
+  { id: "prev-tab", label: "Previous repository tab", keys: "Ctrl+Shift+Tab" },
 ] as const;

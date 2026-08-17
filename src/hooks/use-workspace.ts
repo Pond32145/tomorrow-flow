@@ -6,6 +6,7 @@ import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import { gitApi } from "@/lib/git";
 import { joinPath } from "@/lib/format";
+import { shouldRefreshBeforeError } from "@/lib/recovery";
 import { parseGitRemote } from "@/lib/remote";
 import { useAppStore } from "@/stores/app-store";
 import { useDialogStore } from "@/stores/dialog-store";
@@ -22,11 +23,25 @@ import {
 
 function handleError(error: unknown, fallbackTitle = "Git operation failed") {
   const parsed = toCommandError(error);
-  if (notifyEnabled()) {
-    toast.error(parsed.title || fallbackTitle);
-  }
-  useDialogStore.getState().showError(parsed.title || fallbackTitle, parsed.message, parsed.raw);
+  void presentError(parsed, fallbackTitle);
   return parsed;
+}
+
+async function presentError(
+  parsed: ReturnType<typeof toCommandError>,
+  fallbackTitle: string,
+) {
+  const title = parsed.title || fallbackTitle;
+  if (shouldRefreshBeforeError(title)) {
+    const path = useAppStore.getState().repository?.path;
+    if (path) {
+      await silentRefresh(path);
+    }
+  }
+  if (notifyEnabled()) {
+    toast.error(title);
+  }
+  useDialogStore.getState().showError(title, parsed.message, parsed.raw);
 }
 
 async function refreshStatus(path?: string) {
@@ -44,7 +59,8 @@ async function refreshStatus(path?: string) {
     const stashes = await gitApi.stashList(repoPath).catch(() => []);
     useAppStore.getState().setStashes(stashes);
   } catch (error) {
-    handleError(error);
+    const parsed = toCommandError(error);
+    useAppStore.getState().setStatusError(parsed.message);
   } finally {
     useAppStore.getState().setStatusLoading(false);
   }
@@ -262,8 +278,8 @@ export function WorkspaceEffects() {
         }
       })
       .catch((error: unknown) => {
-        if (!cancelled) {
-          handleError(error);
+        if (!cancelled && notifyEnabled()) {
+          toast.error(toCommandError(error).title || "Could not load commit");
         }
       })
       .finally(() => {
@@ -341,6 +357,7 @@ export function useWorkspace() {
     revertCommit,
     abortOperation,
     continueOperation,
+    retryRemoteAuth,
     openFile,
     initGitFlow,
     startGitFlow,
@@ -761,6 +778,29 @@ async function finishGitFlow(
 ) {
   const path = useAppStore.getState().repository?.path;
   if (!path) return false;
+  try {
+    const status = await gitApi.getStatus(path);
+    useAppStore.getState().setStatus(status);
+    if (status.operation) {
+      handleError({
+        title: "Cannot finish Git Flow",
+        message: `Finish or abort the in-progress ${status.operation} before finishing this branch.`,
+        raw: "",
+      });
+      return false;
+    }
+    if ((status.conflicts?.length ?? 0) > 0) {
+      handleError({
+        title: "Merge conflict",
+        message: "Resolve conflicts in the working tree before finishing this Git Flow branch.",
+        raw: "",
+      });
+      return false;
+    }
+  } catch (error) {
+    handleError(error);
+    return false;
+  }
   return mutateRepo("Finishing Git Flow", `Finished ${kind}`, () =>
     gitApi.finishGitFlow(path, kind, name, deleteBranch, push, tag),
   );
@@ -798,10 +838,12 @@ async function revertCommit(sha: string) {
   await mutateRepo("Reverting", "Revert completed", () => gitApi.revertCommit(path, sha));
 }
 
-async function abortOperation() {
+async function abortOperation(operationHint?: string) {
   const path = useAppStore.getState().repository?.path;
-  const operation = useAppStore.getState().status?.operation;
-  if (!path || !operation) return;
+  if (!path) return;
+  await silentRefresh(path);
+  const operation = useAppStore.getState().status?.operation || operationHint;
+  if (!operation) return;
   const confirmed = await useDialogStore.getState().askConfirm({
     title: `Abort ${operation}?`,
     message: `This stops the in-progress ${operation} and returns the repository to the previous state.`,
@@ -824,6 +866,23 @@ async function continueOperation() {
   const path = useAppStore.getState().repository?.path;
   if (!path) return;
   await mutateRepo("Continuing", "Operation continued", () => gitApi.continueOperation(path));
+}
+
+async function retryRemoteAuth() {
+  const path = useAppStore.getState().repository?.path;
+  if (!path) {
+    useDialogStore.getState().openDialog("settings", { section: "Accounts" });
+    return;
+  }
+  const remotes = await gitApi.listRemotes(path).catch(() => []);
+  const remoteUrl = remotes[0]?.fetchUrl ?? remotes[0]?.pushUrl ?? "";
+  const target = parseGitRemote(remoteUrl);
+  if (!target || target.protocol === "ssh") {
+    useDialogStore.getState().openDialog("settings", { section: "Accounts" });
+    return;
+  }
+  const dummy = { title: "Authentication required", message: "", raw: "" };
+  await promptAndSaveCredentials(remoteUrl, dummy);
 }
 
 async function initRepository() {

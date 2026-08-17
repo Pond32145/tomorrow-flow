@@ -12,7 +12,7 @@ import {
   Star,
   Tag,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -21,13 +21,19 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { Input } from "@/components/ui/input";
+import { FlowBadge } from "@/components/git/flow-badge";
+import { handleFocusableListKey } from "@/hooks/use-command-list";
 import { cn } from "@/lib/utils";
 import {
   flowKindForBranch,
+  flowKindLabel,
+  flowRoleForBranch,
+  flowRoleLabel,
   gitFlowOf,
   groupLocalBranches,
   groupRemoteBranches,
   localNameFromRemote,
+  openGitFlowDialog,
   stripFlowPrefix,
 } from "@/lib/git-flow";
 import { useWorkspace } from "@/hooks/use-workspace";
@@ -91,6 +97,7 @@ function NavRow({
   return (
     <button
       type="button"
+      data-list-item
       onClick={onClick}
       className={cn(
         "flex w-full items-center gap-2 px-3 py-1 text-left text-[12.5px] hover:bg-hover",
@@ -127,7 +134,10 @@ function BranchRow({
   const isStarred = Boolean(repoPath && starred.includes(name));
   const localName = remote ? localNameFromRemote(name) : name;
   const tracked = Boolean(remote && status?.localBranches.includes(localName));
-  const flowKind = !remote ? flowKindForBranch(name, gitFlowOf(status)) : null;
+  const flow = gitFlowOf(status);
+  const flowKind = !remote && flow.initialized ? flowKindForBranch(name, flow) : null;
+  const role = !remote && flow.initialized ? flowRoleForBranch(localName, flow) : null;
+  const trunkLabel = role === "production" || role === "develop" ? flowRoleLabel(role) : null;
   const upstream = !remote && status?.branch === name ? status.upstream : null;
 
   return (
@@ -135,6 +145,7 @@ function BranchRow({
       <ContextMenuTrigger asChild>
         <button
           type="button"
+          data-list-item
           onDoubleClick={() => void checkoutBranch(name)}
           className={cn(
             "flex w-full items-center gap-2 py-0.5 pr-3 text-left text-[12.5px] hover:bg-hover",
@@ -152,6 +163,9 @@ function BranchRow({
             <GitBranch className="size-3 shrink-0 text-muted" />
           )}
           <span className={cn("min-w-0 truncate", current && "font-medium")}>{label ?? name}</span>
+          {trunkLabel && role ? (
+            <FlowBadge role={role}>{trunkLabel}</FlowBadge>
+          ) : null}
           {tracked ? (
             <span className="ml-auto shrink-0 text-[10.5px] text-muted">on this computer</span>
           ) : null}
@@ -181,8 +195,8 @@ function BranchRow({
           Create Branch
         </ContextMenuItem>
         {flowKind ? (
-          <ContextMenuItem onSelect={() => openDialog("gitFlowFinish", { kind: flowKind, name })}>
-            Finish {flowKind === "feature" ? "Feature" : flowKind === "release" ? "Release" : "Hotfix"}
+          <ContextMenuItem onSelect={() => openGitFlowDialog("finish", flowKind, name)}>
+            Finish {flowKindLabel(flowKind)}
           </ContextMenuItem>
         ) : null}
         {!remote ? (
@@ -219,6 +233,7 @@ function TagRow({ name }: { name: string }) {
       <ContextMenuTrigger asChild>
         <button
           type="button"
+          data-list-item
           onClick={() => void checkoutBranch(name)}
           className="flex w-full items-center gap-2 py-0.5 pl-5 pr-3 text-left text-[12.5px] text-foreground/80 hover:bg-hover"
         >
@@ -283,6 +298,23 @@ function FlowBranchList({
   remote?: boolean;
   depth?: number;
 }) {
+  if (!flow.initialized) {
+    return (
+      <>
+        {names.map((name) => (
+          <BranchRow
+            key={name}
+            name={name}
+            label={remote ? localNameFromRemote(name) : name}
+            current={!remote && name === current}
+            remote={remote}
+            depth={depth}
+          />
+        ))}
+      </>
+    );
+  }
+
   const grouped = groupLocalBranches(
     remote ? names.map(localNameFromRemote) : names,
     flow,
@@ -341,6 +373,19 @@ export function Sidebar() {
   const { stashApply, stashPop, stashDrop } = useWorkspace();
   const openDialog = useDialogStore((s) => s.openDialog);
   const [query, setQuery] = useState("");
+  const rootRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const node = root;
+    function onKeyDown(event: KeyboardEvent) {
+      if (!node.contains(event.target as Node)) return;
+      handleFocusableListKey(event, node);
+    }
+    node.addEventListener("keydown", onKeyDown);
+    return () => node.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const dirtyCount =
     (status?.staged.length ?? 0) +
@@ -368,7 +413,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="flex h-full flex-col bg-sidebar">
+    <aside ref={rootRef} className="flex h-full flex-col bg-sidebar" tabIndex={-1}>
       <div className="flex h-10 items-center gap-2 border-b border-border px-3" title={repository?.path}>
         <GitBranch className="size-3.5 shrink-0 text-muted" />
         <span className="truncate text-[12.5px] font-medium">
@@ -466,6 +511,7 @@ export function Sidebar() {
                 <ContextMenuTrigger asChild>
                   <button
                     type="button"
+                    data-list-item
                     onClick={() => openDialog("stash")}
                     className="flex w-full items-center gap-2 py-0.5 pl-5 pr-3 text-left text-[12.5px] text-foreground/80 hover:bg-hover"
                   >

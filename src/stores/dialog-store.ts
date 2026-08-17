@@ -56,6 +56,7 @@ interface DialogState {
   setCloneOpen: (open: boolean) => void;
   showError: (title: string, message: string, raw?: string) => void;
   closeError: () => void;
+  isOverlayOpen: () => boolean;
 }
 
 export const useDialogStore = create<DialogState>((set, get) => ({
@@ -95,4 +96,8 @@ export const useDialogStore = create<DialogState>((set, get) => ({
   showError: (errorTitle, errorMessage, errorRaw = "") =>
     set({ errorOpen: true, errorTitle, errorMessage, errorRaw }),
   closeError: () => set({ errorOpen: false }),
+  isOverlayOpen: () => {
+    const state = get();
+    return Boolean(state.dialog || state.errorOpen || state.confirmOpen || state.credentialOpen);
+  },
 }));

@@ -6,7 +6,7 @@ const Kbd = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     <kbd
       ref={ref}
       className={cn(
-        "rounded border border-border bg-background px-1 py-px font-sans text-[10.5px] text-muted",
+        "rounded-sm border border-border bg-sidebar px-1 py-px font-sans text-[10.5px] text-muted",
         className,
       )}
       {...props}

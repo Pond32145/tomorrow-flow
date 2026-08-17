@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,8 +31,15 @@ const SECTIONS = [
   "Advanced",
 ] as const;
 
+function sectionFromPayload(value: string | undefined): (typeof SECTIONS)[number] | null {
+  if (!value) return null;
+  const match = SECTIONS.find((item) => item === value || item.toLowerCase() === value.toLowerCase());
+  return match ?? null;
+}
+
 export function SettingsDialog() {
   const open = useDialogStore((s) => s.dialog === "settings");
+  const payload = useDialogStore((s) => s.payload);
   const closeDialog = useDialogStore((s) => s.closeDialog);
   const settings = useSettingsStore((s) => s.settings);
   const identity = useSettingsStore((s) => s.identity);
@@ -46,6 +53,11 @@ export function SettingsDialog() {
   const [section, setSection] = useState<(typeof SECTIONS)[number]>("General");
   const [updateMessage, setUpdateMessage] = useState("");
   const mod = modifierLabel(platform?.os ?? "linux");
+
+  useEffect(() => {
+    if (!open) return;
+    setSection(sectionFromPayload(payload.section) ?? "General");
+  }, [open, payload.section]);
 
   async function persistIdentity(next = identity) {
     const saved = await gitApi.setIdentity(next.userName, next.userEmail, next.defaultBranch);
@@ -84,7 +96,7 @@ export function SettingsDialog() {
             {section === "General" ? (
               <>
                 <div className="text-muted">Tomorrow Flow keeps Git data on this machine. There is no cloud account.</div>
-                <div>Version 0.1.0</div>
+                <div>Version 0.1.2</div>
               </>
             ) : null}
             {section === "Accounts" ? <AccountsPanel /> : null}
