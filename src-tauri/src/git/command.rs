@@ -27,20 +27,20 @@ pub fn resolve_git(app: Option<&AppHandle>) -> PathBuf {
             }
         }
     }
-    git_executable()
+    prefer_quiet_git(git_executable())
 }
 
 pub fn git_executable() -> PathBuf {
     if let Ok(custom) = env::var("TOMORROW_FLOW_GIT") {
         let path = PathBuf::from(custom);
         if !path.as_os_str().is_empty() {
-            return path;
+            return prefer_quiet_git(path);
         }
     }
 
     let binary = default_git_binary();
     if let Some(found) = search_path(binary) {
-        return found;
+        return prefer_quiet_git(found);
     }
 
     #[cfg(windows)]
@@ -49,6 +49,36 @@ pub fn git_executable() -> PathBuf {
     }
 
     PathBuf::from(binary)
+}
+
+/// If PATH resolved to Git\cmd\git.exe, prefer the quieter bin/mingw64 binary next to it.
+fn prefer_quiet_git(path: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let is_cmd_launcher = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.eq_ignore_ascii_case("git.exe"))
+            && path
+                .parent()
+                .and_then(|parent| parent.file_name())
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.eq_ignore_ascii_case("cmd"));
+        if is_cmd_launcher {
+            if let Some(git_root) = path.parent().and_then(|cmd| cmd.parent()) {
+                for parts in [&["mingw64", "bin", "git.exe"][..], &["bin", "git.exe"][..]] {
+                    let mut candidate = git_root.to_path_buf();
+                    for part in parts {
+                        candidate.push(part);
+                    }
+                    if candidate.is_file() {
+                        return candidate;
+                    }
+                }
+            }
+        }
+    }
+    path
 }
 
 pub fn default_git_binary() -> &'static str {
@@ -72,24 +102,50 @@ fn search_path(binary: &str) -> Option<PathBuf> {
 
 #[cfg(windows)]
 fn windows_git_fallbacks() -> Option<PathBuf> {
-    let mut candidates = Vec::new();
+    let mut roots = Vec::new();
     if let Ok(program_files) = env::var("ProgramFiles") {
-        candidates.push(PathBuf::from(program_files).join("Git").join("cmd").join("git.exe"));
+        roots.push(PathBuf::from(program_files).join("Git"));
     }
     if let Ok(program_files_x86) = env::var("ProgramFiles(x86)") {
-        candidates.push(PathBuf::from(program_files_x86).join("Git").join("cmd").join("git.exe"));
+        roots.push(PathBuf::from(program_files_x86).join("Git"));
     }
     if let Ok(local_app_data) = env::var("LOCALAPPDATA") {
-        candidates.push(
-            PathBuf::from(local_app_data)
-                .join("Programs")
-                .join("Git")
-                .join("cmd")
-                .join("git.exe"),
-        );
+        roots.push(PathBuf::from(local_app_data).join("Programs").join("Git"));
     }
 
-    candidates.into_iter().find(|path| path.is_file())
+    // Prefer bin/ over cmd/: Git\cmd\git.exe is a console launcher that flashes windows
+    // when spawned from a GUI app without CREATE_NO_WINDOW.
+    let relatives: &[&[&str]] = &[
+        &["mingw64", "bin", "git.exe"],
+        &["bin", "git.exe"],
+        &["cmd", "git.exe"],
+    ];
+    for root in roots {
+        for parts in relatives {
+            let mut candidate = root.clone();
+            for part in *parts {
+                candidate.push(part);
+            }
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+
+    None
+}
+
+/// Hide console windows when a GUI app spawns console-subsystem tools (git, ssh, …).
+/// Without this, Windows allocates a visible conhost for every spawn — Fork/SourceTree
+/// avoid that with the same CREATE_NO_WINDOW flag.
+pub fn configure_hidden_console(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let _ = cmd;
 }
 
 pub fn run_git(app: Option<&AppHandle>, cwd: Option<&Path>, args: &[&str]) -> Result<GitResult, GitError> {
@@ -115,6 +171,7 @@ pub fn run_git_os(
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_FLUSH", "1");
+    configure_hidden_console(&mut cmd);
     apply_credential_env(&mut cmd);
 
     if let Some(dir) = cwd {
@@ -193,6 +250,7 @@ pub fn run_git_with_input(
         .stderr(Stdio::piped())
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0");
+    configure_hidden_console(&mut cmd);
     apply_credential_env(&mut cmd);
     if let Some(dir) = cwd {
         cmd.current_dir(dir);

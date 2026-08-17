@@ -149,12 +149,14 @@ pub fn open_terminal(path: &str) -> Result<(), CommandError> {
 
     #[cfg(windows)]
     {
-        let status = Command::new("cmd")
+        use crate::git::configure_hidden_console;
+        let mut launcher = Command::new("cmd");
+        launcher
             .args(["/C", "start", "cmd", "/K", "cd", "/D", path])
-            .current_dir(&cwd)
-            .spawn()
-            .map_err(|err| terminal_error(err))?;
-        drop(status);
+            .current_dir(&cwd);
+        // Hide the short-lived launcher console; `start` still opens a visible terminal.
+        configure_hidden_console(&mut launcher);
+        launcher.spawn().map_err(|err| terminal_error(err))?;
         return Ok(());
     }
 

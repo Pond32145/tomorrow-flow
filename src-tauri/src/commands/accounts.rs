@@ -1,4 +1,4 @@
-use crate::git::{run_git, run_git_with_input};
+use crate::git::{configure_hidden_console, run_git, run_git_with_input};
 use crate::models::{AccountsState, CommandError, HostingAccount, SshKeyInfo};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -116,12 +116,12 @@ pub fn generate_ssh_key(comment: String) -> Result<Vec<SshKeyInfo>, CommandError
     } else {
         comment.trim().to_string()
     };
-    let status = Command::new("ssh-keygen")
-        .args(["-t", "ed25519", "-C", &comment, "-f"])
+    let mut cmd = Command::new("ssh-keygen");
+    cmd.args(["-t", "ed25519", "-C", &comment, "-f"])
         .arg(&path)
-        .args(["-N", ""])
-        .status()
-        .map_err(|err| CommandError {
+        .args(["-N", ""]);
+    configure_hidden_console(&mut cmd);
+    let status = cmd.status().map_err(|err| CommandError {
             title: "Could not generate SSH key".into(),
             message: "ssh-keygen is not available. Install OpenSSH and try again.".into(),
             raw: err.to_string(),
@@ -151,10 +151,10 @@ pub fn add_ssh_key_to_agent(path: String) -> Result<(), CommandError> {
             raw: private.display().to_string(),
         });
     }
-    let status = Command::new("ssh-add")
-        .arg(&private)
-        .status()
-        .map_err(|err| CommandError {
+    let mut cmd = Command::new("ssh-add");
+    cmd.arg(&private);
+    configure_hidden_console(&mut cmd);
+    let status = cmd.status().map_err(|err| CommandError {
             title: "Could not add SSH key".into(),
             message: "ssh-add is not available. Start the SSH agent and try again.".into(),
             raw: err.to_string(),

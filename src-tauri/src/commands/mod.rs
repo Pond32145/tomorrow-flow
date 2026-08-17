@@ -1,6 +1,6 @@
 use crate::git::{
-    git_executable, normalize_repo_path, path_to_string, repo_name, resolve_git, run_git, run_git_os,
-    GitError,
+    configure_hidden_console, git_executable, normalize_repo_path, path_to_string, repo_name,
+    resolve_git, run_git, run_git_os, GitError,
 };
 use crate::models::GitOutputEvent;
 use tauri::Emitter;
@@ -275,6 +275,7 @@ pub fn commit(app: &AppHandle, repo_path: &str, message: &str) -> Result<RepoSta
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
+    configure_hidden_console(&mut child);
 
     let mut process = child.spawn().map_err(GitError::from)?;
     if let Some(mut stdin) = process.stdin.take() {
