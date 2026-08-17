@@ -1,6 +1,6 @@
 [package]
 name = "tomorrow-flow"
-version = "0.1.0"
+version = "0.1.2"
 description = "A calm, powerful Git workflow for developers."
 authors = ["Tomorrow Apps"]
 edition = "2021"
