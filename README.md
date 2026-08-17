@@ -11,26 +11,29 @@
 
 <p align="center">
   <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest"><img src="https://img.shields.io/github/v/release/Pond32145/tomorrow-flow?style=for-the-badge&color=6aa8ff&label=latest" alt="Latest release"></a>
-  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest"><img src="https://img.shields.io/badge/Windows-NSIS%20%2F%20MSI-2d333c?style=for-the-badge" alt="Windows"></a>
-  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest"><img src="https://img.shields.io/badge/Linux-RPM%20%2F%20AppImage-2d333c?style=for-the-badge" alt="Linux"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest"><strong>Download the latest release →</strong></a>
+  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest"><img src="https://img.shields.io/github/downloads/Pond32145/tomorrow-flow/latest/total?style=for-the-badge&color=2d333c&label=downloads" alt="Downloads"></a>
 </p>
 
 ---
 
 ## Download
 
-You do **not** need Node, Rust, or `npm`. Install [Git](https://git-scm.com/downloads), then grab one file.
+You do **not** need Node, Rust, or `npm`. Install [Git](https://git-scm.com/downloads), then click your platform.
 
-| Your machine | File on the release page | Then |
-| --- | --- | --- |
-| **Windows** | `Tomorrow.Flow_…_x64-setup.exe` | Double-click. No admin. |
-| **Windows (MSI)** | `Tomorrow.Flow_…_x64_en-US.msi` | Double-click. |
-| **Fedora / RHEL** | `Tomorrow.Flow-…-x86_64.rpm` | `sudo dnf install ./Tomorrow.Flow-*.rpm` |
-| **Other Linux** | `Tomorrow.Flow_…_amd64.AppImage` | `chmod +x` it, then run it. |
+<p align="center">
+  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow_0.1.2_x64-setup.exe"><img src="https://img.shields.io/badge/Windows-.exe%20installer-6aa8ff?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows installer"></a>
+  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow_0.1.2_x64_en-US.msi"><img src="https://img.shields.io/badge/Windows-.msi-2d333c?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows MSI"></a>
+  <br>
+  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow-0.1.2-1.x86_64.rpm"><img src="https://img.shields.io/badge/Fedora%20%2F%20RHEL-.rpm-51a2da?style=for-the-badge&logo=fedora&logoColor=white" alt="Download Fedora RPM"></a>
+  <a href="https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow_0.1.2_amd64.AppImage"><img src="https://img.shields.io/badge/Linux-AppImage-e95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download Linux AppImage"></a>
+</p>
+
+| | File | Size | Then |
+| --- | --- | --- | --- |
+| **Windows** | [Tomorrow.Flow_0.1.2_x64-setup.exe](https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow_0.1.2_x64-setup.exe) | 3.9 MB | Double-click. No admin. |
+| **Windows** | [Tomorrow.Flow_0.1.2_x64_en-US.msi](https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow_0.1.2_x64_en-US.msi) | 5.4 MB | Double-click. |
+| **Fedora / RHEL** | [Tomorrow.Flow-0.1.2-1.x86_64.rpm](https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow-0.1.2-1.x86_64.rpm) | 6.8 MB | `sudo dnf install ./Tomorrow.Flow-0.1.2-1.x86_64.rpm` |
+| **Other Linux** | [Tomorrow.Flow_0.1.2_amd64.AppImage](https://github.com/Pond32145/tomorrow-flow/releases/latest/download/Tomorrow.Flow_0.1.2_amd64.AppImage) | 80 MB | `chmod +x` it, then run it. |
 
 That’s it. Open a repo and start working.
 
@@ -46,19 +49,19 @@ That’s it. Open a repo and start working.
 
 ```bash
 # Fedora
-sudo dnf install ./Tomorrow.Flow-*-x86_64.rpm
+sudo dnf install ./Tomorrow.Flow-0.1.2-1.x86_64.rpm
 
 # AppImage (any distro)
-chmod +x Tomorrow.Flow_*_amd64.AppImage
-./Tomorrow.Flow_*_amd64.AppImage
+chmod +x Tomorrow.Flow_0.1.2_amd64.AppImage
+./Tomorrow.Flow_0.1.2_amd64.AppImage
 ```
 </details>
 
 ### ภาษาไทย
 
-1. เปิด [Releases](https://github.com/Pond32145/tomorrow-flow/releases/latest)
-2. เลือกไฟล์ตามเครื่อง — Windows ใช้ `.exe` · Fedora ใช้ `.rpm` · Linux อื่นใช้ `.AppImage`
-3. ติดตั้ง Git ไว้บนเครื่อง แล้วเปิดแอปได้เลย ไม่ต้องลง Node หรือ Rust
+กดปุ่มด้านบนตามเครื่องได้เลย — Windows ใช้ `.exe` · Fedora ใช้ `.rpm` · Linux อื่นใช้ `.AppImage`
+
+ติดตั้ง Git ไว้บนเครื่อง แล้วเปิดแอปได้เลย ไม่ต้องลง Node หรือ Rust
 
 ---
 

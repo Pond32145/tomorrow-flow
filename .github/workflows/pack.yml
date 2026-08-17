@@ -51,6 +51,31 @@ jobs:
           releaseDraft: true
           prerelease: false
 
+      - name: Attach stable download names
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p stable
+          shopt -s globstar nullglob
+          files=(src-tauri/target/release/bundle/**/*)
+          for file in "${files[@]}"; do
+            [ -f "$file" ] || continue
+            case "$file" in
+              *-setup.exe) cp "$file" stable/Tomorrow.Flow-setup.exe ;;
+              *_en-US.msi) cp "$file" stable/Tomorrow.Flow.msi ;;
+              *.rpm) cp "$file" stable/Tomorrow.Flow.x86_64.rpm ;;
+              *.AppImage) cp "$file" stable/Tomorrow.Flow.AppImage ;;
+            esac
+          done
+          if [ -z "$(ls -A stable 2>/dev/null)" ]; then
+            echo "No stable installers found to attach"
+            exit 1
+          fi
+          gh release upload "$GITHUB_REF_NAME" stable/* --clobber
+
       - uses: actions/upload-artifact@v4
         with:
           name: tomorrow-flow-${{ matrix.platform }}
