@@ -1,7 +1,9 @@
 use crate::git::{configure_hidden_console, run_git, run_git_with_input};
 use crate::models::{AccountsState, CommandError, HostingAccount, SshKeyInfo};
 use std::fs;
-use std::path::{Path, PathBuf};
+#[cfg(not(windows))]
+use std::path::Path;
+use std::path::PathBuf;
 use std::process::Command;
 use tauri::{AppHandle, Manager};
 

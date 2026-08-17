@@ -130,7 +130,7 @@ function PersonBlock({
     <div>
       <div className="mb-1 text-[11px] uppercase tracking-[0.06em] text-muted">{title}</div>
       <div className="flex items-start gap-2">
-        <AuthorAvatar name={name} className="size-8 text-[12px]" />
+        <AuthorAvatar name={name} email={email} className="size-8 text-[12px]" />
         <div>
           <div>{name}</div>
           <div className="text-muted">{email}</div>

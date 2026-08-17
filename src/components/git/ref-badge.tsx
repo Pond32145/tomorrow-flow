@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
+import { avatarUrl } from "@/lib/avatar";
 import { colorFromName } from "@/lib/color";
+import { useState } from "react";
 
 export function RefBadge({ name }: { name: string }) {
   const color = colorFromName(name);
@@ -13,7 +15,30 @@ export function RefBadge({ name }: { name: string }) {
   );
 }
 
-export function AuthorAvatar({ name, className }: { name: string; className?: string }) {
+export function AuthorAvatar({
+  name,
+  email,
+  className,
+}: {
+  name: string;
+  email?: string | null;
+  className?: string;
+}) {
+  const src = avatarUrl(email);
+  const [failed, setFailed] = useState(false);
+  const initial = name.trim().slice(0, 1).toUpperCase() || "?";
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt=""
+        className={cn("size-4 shrink-0 rounded-full object-cover", className)}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
   return (
     <span
       className={cn(
@@ -23,7 +48,7 @@ export function AuthorAvatar({ name, className }: { name: string; className?: st
       style={{ background: colorFromName(name) }}
       aria-hidden
     >
-      {name.trim().slice(0, 1).toUpperCase() || "?"}
+      {initial}
     </span>
   );
 }

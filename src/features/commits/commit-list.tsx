@@ -10,7 +10,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { GraphLane, GRAPH_ROW_HEIGHT } from "@/features/graph/graph-lane";
+import { GraphLane, GRAPH_LANE_GAP, GRAPH_ROW_HEIGHT } from "@/features/graph/graph-lane";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { formatRelativeTime } from "@/lib/format";
 import { layoutGraph } from "@/lib/graph";
@@ -42,7 +42,7 @@ function CommitRow({
           type="button"
           onClick={onSelect}
           className={cn(
-            "grid h-8 w-full items-center text-left text-[12.5px] hover:bg-hover",
+            "grid h-8 w-full items-center overflow-visible text-left text-[12.5px] hover:bg-hover",
             selected && "bg-selected",
           )}
           style={{ gridTemplateColumns: columns }}
@@ -55,7 +55,7 @@ function CommitRow({
             <span className="truncate">{commit.subject || "(no message)"}</span>
           </div>
           <span className="flex min-w-0 items-center gap-1.5 truncate pr-3 text-foreground/80">
-            <AuthorAvatar name={commit.authorName} />
+            <AuthorAvatar name={commit.authorName} email={commit.authorEmail} />
             <span className="truncate">{commit.authorName}</span>
           </span>
           <span className="sha pr-3 font-mono text-[11.5px] text-foreground/80">{commit.shortSha}</span>
@@ -101,7 +101,7 @@ export function CommitList() {
     [graph, commits],
   );
   const maxLanes = Math.max(1, ...rows.map((row) => row.laneCount));
-  const graphWidth = Math.max(maxLanes, 1) * 12 + 12;
+  const graphWidth = Math.max(maxLanes, 1) * GRAPH_LANE_GAP + 8;
   const columns = `${graphWidth}px minmax(0,1fr) 168px 76px 108px`;
 
   const virtualizer = useVirtualizer({
@@ -148,7 +148,7 @@ export function CommitList() {
             return (
               <div
                 key={commit.sha}
-                className="absolute left-0 top-0 w-full"
+                className="absolute left-0 top-0 w-full overflow-visible"
                 style={{ height: GRAPH_ROW_HEIGHT, transform: `translateY(${item.start}px)` }}
               >
                 <CommitRow
